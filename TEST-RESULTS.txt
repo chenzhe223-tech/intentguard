@@ -1,0 +1,23 @@
+test_collage_among_nine_review_fail (test_validator.Tests.test_collage_among_nine_review_fail) ... ok
+test_duplicate (test_validator.Tests.test_duplicate) ... ok
+test_empty (test_validator.Tests.test_empty) ... ok
+test_empty_review_evidence (test_validator.Tests.test_empty_review_evidence) ... ok
+test_extra_file (test_validator.Tests.test_extra_file) ... ok
+test_fake_image (test_validator.Tests.test_fake_image) ... ok
+test_hash_mismatch (test_validator.Tests.test_hash_mismatch) ... ok
+test_missing_review (test_validator.Tests.test_missing_review) ... ok
+test_path_escape (test_validator.Tests.test_path_escape) ... ok
+test_protected_revision (test_validator.Tests.test_protected_revision) ... ok
+test_required_text_unverified (test_validator.Tests.test_required_text_unverified) ... ok
+test_single_collage_instead_of_nine (test_validator.Tests.test_single_collage_instead_of_nine) ... ok
+test_swapped_order (test_validator.Tests.test_swapped_order) ... ok
+test_swapped_source_spans (test_validator.Tests.test_swapped_source_spans) ... ok
+test_valid_nine (test_validator.Tests.test_valid_nine) ... ok
+test_wrong_exact_dimensions (test_validator.Tests.test_wrong_exact_dimensions) ... ok
+test_wrong_ratio (test_validator.Tests.test_wrong_ratio) ... ok
+test_wrong_semantics_review (test_validator.Tests.test_wrong_semantics_review) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.035s
+
+OK
