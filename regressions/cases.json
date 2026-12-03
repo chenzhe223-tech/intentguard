@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "note": "Anonymized scenario library derived from recurring failure patterns. These are fixture/test specifications, not verified live Chat/Work evaluations or private conversation transcripts.",
+  "cases": [
+    {
+      "id": "IG-001",
+      "scenario": "Nine independent posters become one nine-panel collage",
+      "gate": "Count, inventory, independent_image",
+      "expected": "FAIL; generate missing outputs and review actual composition",
+      "test": "test_single_collage_for_nine"
+    },
+    {
+      "id": "IG-002",
+      "scenario": "One contact sheet among nine delivered files",
+      "gate": "Independent image review",
+      "expected": "FAIL; regenerate only the failing item",
+      "test": "test_collage_review_fails_only_item"
+    },
+    {
+      "id": "IG-003",
+      "scenario": "Article-derived images delivered in a different order",
+      "gate": "Source span order, ordered manifest, source_order review",
+      "expected": "FAIL; reconcile order without replacing correct files",
+      "test": "test_swapped_delivery_order_no_regeneration"
+    },
+    {
+      "id": "IG-004",
+      "scenario": "Review approval reused after an image was changed",
+      "gate": "Actual SHA-256 binding",
+      "expected": "UNVERIFIED; review current image",
+      "test": "test_stale_file_hash"
+    },
+    {
+      "id": "IG-005",
+      "scenario": "Generating agent self-certifies as independent reviewer",
+      "gate": "Separate reviewer and session attestations",
+      "expected": "UNVERIFIED",
+      "test": "test_same_reviewer"
+    },
+    {
+      "id": "IG-006",
+      "scenario": "Approved image modified during revision",
+      "gate": "Protected SHA-256",
+      "expected": "FAIL; restore known approved artifact",
+      "test": "test_protected_artifact_changed"
+    },
+    {
+      "id": "IG-007",
+      "scenario": "Header-valid but truncated PNG described as complete",
+      "gate": "PNG chunk and scanline checks",
+      "expected": "FAIL",
+      "test": "test_truncated_png_with_valid_header"
+    },
+    {
+      "id": "IG-008",
+      "scenario": "Failed image repeatedly regenerated beyond limit",
+      "gate": "Attempt budget",
+      "expected": "FAIL; report blocked retry limit",
+      "test": "test_retry_limit"
+    },
+    {
+      "id": "IG-009",
+      "scenario": "Original requirements removed from contract after generation",
+      "gate": "Contract lock",
+      "expected": "Reject mismatched lock",
+      "test": "test_contract_tampering"
+    },
+    {
+      "id": "IG-010",
+      "scenario": "Wrong source excerpt used for visual review",
+      "gate": "Source hash",
+      "expected": "UNVERIFIED",
+      "test": "test_wrong_source_hash"
+    }
+  ]
+}
