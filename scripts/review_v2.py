@@ -13,6 +13,7 @@ import sys
 import zlib
 
 from validate import digest, image_size
+import series_integrity as si
 
 SHA = re.compile(r"^[0-9a-f]{64}$")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -75,7 +76,7 @@ def contract_items(contract):
             require(is_sha(item["protected_sha256"]), "invalid protected hash")
         if "required_text" in item:
             require(nonblank(item["required_text"]), "required_text must be nonempty text")
-        if "source_span" in item or ordered:
+        if "source_span" in item or (ordered and not si.is_front_matter(contract, item)):
             span = item.get("source_span")
             require(isinstance(span, list) and len(span) == 2 and all(type(v) is int for v in span)
                     and 0 <= span[0] < span[1] <= len(source), "invalid source span")
@@ -84,6 +85,7 @@ def contract_items(contract):
                 last = span[1]
     require(not any(a != b and b.startswith(a + "/") for a in paths for b in paths),
             "one deliverable path is an ancestor of another")
+    si.validate_policy(contract)
     return items
 
 def freeze(contract):
@@ -103,7 +105,7 @@ def checks_for(contract, item):
     checks = set(item.get("checks", []))
     if item["kind"] == "image":
         checks.update(("image_decode", "independent_image"))
-    if contract.get("ordered_source"):
+    if contract.get("ordered_source") and not si.is_front_matter(contract, item):
         checks.update(("source_order", "source_fidelity"))
     if item.get("required_text"):
         checks.add("text_accuracy")
@@ -189,6 +191,7 @@ def prepare(contract, lock, manifest, root):
     require(root.is_dir(), "missing output directory")
     records = manifest_records(manifest)
     packets = []
+    snapshot = si.snapshot(contract, lock, records, root, actual_path, digest) if "series" in contract else None
     for item in contract["items"]:
         ident = item["id"]
         p = actual_path(root, item["path"])
@@ -204,8 +207,10 @@ def prepare(contract, lock, manifest, root):
             "prohibited": contract.get("prohibited", []), "required_text": item.get("required_text", ""),
             "source_span": item.get("source_span"), "checks": checks_for(contract, item),
             "producer_id": record.get("producer_id"), "producer_session": record.get("producer_session"),
+            **({"series_sha256": snapshot["series_sha256"]} if snapshot else {}),
         })
     return {"schema": 2, "task_id": contract["task_id"], "packets": packets,
+            **({"series_packet": si.series_packet(contract, lock, snapshot)} if snapshot else {}),
             "instruction": "Open each actual artifact. Review against this packet; compare cross-item checks across the series. Record specific observations or unverified. Do not reuse the generator's assertions."}
 
 def manifest_records(manifest):
@@ -242,6 +247,8 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
     require(root.is_dir(), "missing output directory")
     by_id = manifest_records(manifest)
     by_check = review_records(reviews)
+    snapshot = si.snapshot(contract, lock, by_id, root, actual_path, digest) if "series" in contract else None
+    snapshot_rows = {r["id"]:r for r in snapshot["artifacts"]} if snapshot else {}
     items = contract["items"]
     expected_ids = [i["id"] for i in items]
     expected_paths = {i["path"] for i in items}
@@ -271,6 +278,8 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
             else:
                 sha = digest(p)
                 row["sha256"] = sha
+                if snapshot and snapshot_rows[ident]["sha256"] != sha:
+                    fs.append(issue("SNAPSHOT_CHANGED", "fail", "review_actual_artifact", "Artifact changed during review; retry with stable files."))
                 if observed.get("path") != rel or observed.get("sha256") != sha:
                     fs.append(issue("MANIFEST_MISMATCH", "unverified", "reconcile_manifest", "Manifest does not describe the actual file."))
                 if item.get("protected_sha256") and sha != item["protected_sha256"]:
@@ -296,6 +305,13 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
                             require(w*y == h*x, "aspect ratio mismatch")
                         row["dimensions"] = [w,h]
                         row["png_integrity"] = png_integrity(p) if fmt == "png" else None
+                        if snapshot:
+                            decoded = si.decode_image(p, fmt, w, h)
+                            row["full_decode"] = decoded
+                            if decoded["status"] == "fail":
+                                fs.append(issue("IMAGE_DECODE_FAILED", "fail", "manual_resolution" if item.get("protected_sha256") else "regenerate", decoded["detail"]))
+                            elif decoded["status"] != "pass" and contract["series"].get("decode", "required") == "required":
+                                fs.append(issue("IMAGE_DECODE_UNVERIFIED", "unverified", "review_actual_artifact", decoded["detail"]))
                     except (ValueError, OSError, struct.error, zlib.error) as exc:
                         fs.append(issue("IMAGE_INVALID", "fail", "manual_resolution" if item.get("protected_sha256") else "regenerate", str(exc)))
                 excerpt_hash = canonical_hash(source_excerpt(contract, item))
@@ -307,7 +323,8 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
                         and nonblank(observed.get("producer_id")) and nonblank(observed.get("producer_session"))
                         and nonblank(r.get("reviewer_id")) and nonblank(r.get("review_session"))
                         and r["reviewer_id"] != observed["producer_id"] and r["review_session"] != observed["producer_session"]
-                        and nonblank(r.get("evidence")))
+                        and nonblank(r.get("evidence"))
+                        and (not snapshot or check not in si.CROSS_CHECKS or r.get("series_sha256") == snapshot["series_sha256"]))
                     if not valid or r.get("status") not in ("pass", "fail"):
                         fs.append(issue("REVIEW_UNVERIFIED", "unverified", "review_actual_artifact", check))
                     elif r["status"] == "fail":
@@ -330,14 +347,23 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
             action = "blocked_retry_limit"
         repair.append({"id": row["id"], "path": row["path"], "action": action,
                        "reasons": sorted({f["code"] for f in fs}), "attempts": row["attempts"]})
+    if snapshot:
+        global_findings.extend(si.check_series_reviews(contract, lock, snapshot, by_id, reviews, issue))
+        # Detect changes during evaluation, including delivery metadata/inventory changes.
+        final_snapshot = si.snapshot(contract, lock, by_id, root, actual_path, digest)
+        if final_snapshot["series_sha256"] != snapshot["series_sha256"]:
+            global_findings.append(issue("SERIES_CHANGED_DURING_REVIEW", "fail", "review_series", "Series changed during evaluation; discard this review and retry."))
     status = result_status(findings + global_findings)
+    retain_for_review = [{"id": r["id"], "path": r["path"], "sha256": r["sha256"]} for r in rows
+        if r["sha256"] and r["findings"] and all(f["action"] in ("review_actual_artifact", "reconcile_manifest") for f in r["findings"])]
     return {"schema": 2, "status": status, "task_id": contract["task_id"],
             "contract_sha256": lock["contract_sha256"], "items": rows, "global_findings": global_findings,
-            "repair_plan": {"preserve": preserve, "repair": repair,
+            **({"series": si.series_packet(contract, lock, snapshot)} if snapshot else {}),
+            "repair_plan": {"preserve": preserve, "retain_for_review": retain_for_review, "repair": repair,
                 "global_actions": sorted({f["action"] for f in global_findings}),
                 "rerun_full_acceptance": bool(findings or global_findings)},
             "limitations": ["Reviewer identities and observations are supplied attestations, not independently authenticated.",
-                "PNG checks cover bounded non-interlaced scanline integrity; other images have header checks.",
+                "PNG checks cover bounded scanline integrity; P1 series can additionally use optional Pillow full decoding. Without a required decoder, results remain unverified.",
                 "A PASS means deterministic checks and bound review attestations passed, not independently proven semantic correctness.",
                 "Repair plan does not mutate or regenerate artifacts. The calling agent must execute allowed actions and re-review."]}
 
