@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "01",
+      "path": "01.png",
+      "sha256": "REPLACE_WITH_OBSERVED_SHA256",
+      "producer_id": "REPLACE_WITH_REAL_PRODUCER_ID",
+      "producer_session": "REPLACE_WITH_REAL_PRODUCER_SESSION",
+      "attempts": 1
+    }
+  ],
+  "note": "Template only. Populate every expected item in actual delivery order. Keep this file outside outputs."
+}

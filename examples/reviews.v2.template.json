@@ -1,0 +1,18 @@
+{
+  "reviews": [
+    {
+      "id": "01",
+      "check": "independent_image",
+      "observed_path": "01.png",
+      "observed_sha256": "COPY_FROM_REVIEWER_PACKET",
+      "source_sha256": "COPY_FROM_REVIEWER_PACKET",
+      "contract_sha256": "COPY_FROM_REVIEWER_PACKET",
+      "reviewer_id": "REPLACE_WITH_REAL_SEPARATE_REVIEWER_ID",
+      "review_session": "REPLACE_WITH_REAL_REVIEW_SESSION",
+      "method": "opened_actual_artifact",
+      "status": "unverified",
+      "evidence": "Template only: inspect actual artifact and record observed facts."
+    }
+  ],
+  "note": "One record for each requested (id,check); do not mark pass without separate actual inspection. Template cannot pass."
+}
