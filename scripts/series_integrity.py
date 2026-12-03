@@ -128,6 +128,23 @@ def series_packet(contract, lock, snap):
             "source_span":i.get("source_span"),"role_reason":i.get("role_reason")} for i in contract["items"]],
         "instruction":"Open every actual artifact in the actual delivery order. Compare the whole series with the locked source, approved exclusions, and style requirements. Record separate evidence for each series check and identify affected IDs if a check fails."}
 
+def independent_reviewer(record, snap):
+    producers={r["producer_id"] for r in snap["artifacts"] if nonblank(r["producer_id"])}
+    sessions={r["producer_session"] for r in snap["artifacts"] if nonblank(r["producer_session"])}
+    return (nonblank(record.get("reviewer_id")) and record["reviewer_id"] not in producers
+        and nonblank(record.get("review_session")) and record["review_session"] not in sessions)
+
+def reinspection_targets(contract, findings):
+    """Review targets are advisory, never instructions to replace valid bytes."""
+    ids=[i["id"] for i in contract["items"]]
+    selected=set()
+    for f in findings:
+        if f["code"]=="SERIES_REVIEW_FAILED":
+            selected.update(f["detail"]["affected_ids"] or ids)
+        elif f["action"] in ("review_series","reconcile_delivery_order","quarantine_extra_files","reconcile_review_document"):
+            selected.update(ids)
+    return [i for i in ids if i in selected]
+
 def check_series_reviews(contract,lock,snap,records,reviews,issue):
     findings=[]
     required=series_checks(contract)
@@ -144,16 +161,13 @@ def check_series_reviews(contract,lock,snap,records,reviews,issue):
     if not snap["complete"]:
         findings.append(issue("SERIES_INCOMPLETE","unverified","review_series","Complete ordered inventory and producer metadata are required before series acceptance."))
     ids=[i["id"] for i in contract["items"]]
-    producers={r["producer_id"] for r in snap["artifacts"] if nonblank(r["producer_id"])}
-    sessions={r["producer_session"] for r in snap["artifacts"] if nonblank(r["producer_session"])}
     for k in required:
         r=indexed.get(k,{})
         affected=r.get("affected_ids",[])
         valid=(snap["complete"] and r.get("contract_sha256")==lock["contract_sha256"]
             and r.get("source_sha256")==snap["source_sha256"] and r.get("series_sha256")==snap["series_sha256"]
             and r.get("observed_ids")==ids and r.get("method")=="opened_actual_series"
-            and nonblank(r.get("reviewer_id")) and r["reviewer_id"] not in producers
-            and nonblank(r.get("review_session")) and r["review_session"] not in sessions
+            and independent_reviewer(r,snap)
             and nonblank(r.get("evidence")) and isinstance(affected,list)
             and all(isinstance(i,str) and i in ids for i in affected) and len(affected)==len(set(affected))
             and (r.get("status")!="pass" or not affected))

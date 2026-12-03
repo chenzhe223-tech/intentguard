@@ -71,6 +71,48 @@
       "gate": "Source hash",
       "expected": "UNVERIFIED",
       "test": "test_wrong_source_hash"
+    },
+    {
+      "id": "IG-011",
+      "scenario": "A middle paragraph is omitted from an ordered article-to-poster series",
+      "gate": "Full source interval partition",
+      "expected": "Reject contract before generation",
+      "test": "test_middle_source_gap_rejected"
+    },
+    {
+      "id": "IG-012",
+      "scenario": "A neighboring image changes after series approval",
+      "gate": "Series snapshot and cross-item hash binding",
+      "expected": "UNVERIFIED; keep bytes and refresh reviews",
+      "test": "test_change_neighbor_invalidates_cross_reviews"
+    },
+    {
+      "id": "IG-013",
+      "scenario": "An extra requested cover consumes a body source span",
+      "gate": "Cover role and full coverage",
+      "expected": "Reject incorrect mapping; separate cover from body",
+      "test": "test_cover_outside_source_mapping"
+    },
+    {
+      "id": "IG-014",
+      "scenario": "A JPEG has a valid header but truncated pixel data",
+      "gate": "Local full decoder",
+      "expected": "FAIL",
+      "test": "test_real_truncated_jpeg_rejected"
+    },
+    {
+      "id": "IG-015",
+      "scenario": "Cross-image review is performed by a neighboring image producer",
+      "gate": "Series-wide reviewer provenance",
+      "expected": "UNVERIFIED",
+      "test": "test_cross_item_reviewer_cannot_be_neighbor_producer"
+    },
+    {
+      "id": "IG-016",
+      "scenario": "Visual inconsistency localized to one item",
+      "gate": "Independent series review and reinspection targets",
+      "expected": "FAIL; inspect identified item without blind regeneration",
+      "test": "test_series_failure_advisory_target_no_blind_regeneration"
     }
   ]
 }

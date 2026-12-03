@@ -117,6 +117,7 @@ class SeriesTests(unittest.TestCase):
         self.relock()
         self.assertEqual(self.run_review()["status"],"PASS")
         self.assertNotIn("source_fidelity",v.checks_for(self.c,self.c["items"][0]))
+        self.assertIn("front_matter_fidelity",v.checks_for(self.c,self.c["items"][0]))
 
     def test_cover_in_middle_rejected(self):
         self.c["items"][1].pop("source_span")
@@ -173,6 +174,7 @@ class SeriesTests(unittest.TestCase):
         self.assertIn("inspect_series_findings",r["repair_plan"]["global_actions"])
         f=next(f for f in r["global_findings"] if f["code"]=="SERIES_REVIEW_FAILED")
         self.assertEqual(f["detail"]["affected_ids"],["02"])
+        self.assertEqual(r["repair_plan"]["series_review_targets"],["02"])
 
     def test_invalid_affected_id_unverified(self):
         self.series_record("source_coverage").update({"status":"fail","affected_ids":["99"]})
@@ -229,6 +231,50 @@ class SeriesTests(unittest.TestCase):
         p=self.root/"01.png"
         with patch.object(si,"MAX_PIXELS",1):
             self.assertEqual(si.decode_image(p,"png",3,4)["status"],"unverified")
+
+    def test_cross_item_reviewer_cannot_be_neighbor_producer(self):
+        record=next(r for r in self.r["reviews"] if r["id"]=="01" and r["check"]=="style_consistency")
+        record["reviewer_id"]="producer-02"
+        r=self.run_review()
+        self.assertEqual(r["status"],"UNVERIFIED")
+        self.assertEqual(r["repair_plan"]["repair"][0]["id"],"01")
+
+    def test_cross_item_session_cannot_be_neighbor_session(self):
+        record=next(r for r in self.r["reviews"] if r["id"]=="01" and r["check"]=="source_order")
+        record["review_session"]="generate-02"
+        self.assertEqual(self.run_review()["status"],"UNVERIFIED")
+
+    def test_series_failure_without_targets_requires_full_inspection(self):
+        self.series_record("source_coverage").update({"status":"fail","evidence":"Synthetic fixture: coverage defect not localized."})
+        r=self.run_review()
+        self.assertEqual(r["status"],"FAIL")
+        self.assertEqual(r["repair_plan"]["series_review_targets"],["01","02","03"])
+
+    def test_legacy_explicitly_reports_series_disabled(self):
+        self.c.pop("series")
+        self.relock_legacy()
+        r=self.run_review()
+        self.assertEqual(r["status"],"PASS")
+        self.assertFalse(r["series_enabled"])
+
+    def relock_legacy(self):
+        self.lock=v.freeze(self.c)
+        self.r={"reviews":[]}
+        for p in v.prepare(self.c,self.lock,self.m,self.root)["packets"]:
+            for check in p["checks"]:
+                self.r["reviews"].append({"id":p["id"],"check":check,"observed_path":p["path"],
+                    "contract_sha256":p["contract_sha256"],"observed_sha256":p["observed_sha256"],
+                    "source_sha256":p["source_sha256"],"reviewer_id":"separate-reviewer",
+                    "review_session":"separate-session","method":"opened_actual_artifact","status":"pass","evidence":"Synthetic fixture."})
+
+    @unittest.skipIf(si.Image is None,"Pillow optional")
+    def test_required_decoder_pipeline_pass(self):
+        self.c["series"]["decode"]="required"
+        self.relock()
+        r=self.run_review()
+        self.assertTrue(r["series_enabled"])
+        self.assertEqual(r["status"],"PASS")
+        self.assertTrue(all(i["full_decode"]["status"]=="pass" for i in r["items"]))
 
 if __name__=="__main__":
     unittest.main()

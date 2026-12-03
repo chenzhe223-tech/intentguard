@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0-alpha.2 — 2026-12-03
+
+- P1: exact source coverage with explicit authorized exclusions and cover/closing roles.
+- Whole-series SHA-256 snapshot of actual bytes, source, delivery order and producer metadata; cross-item evidence invalidation on changes.
+- Separate series-review records, targeted reinspection, no automatic replacement of valid images.
+- Optional local Pillow verification and full PNG/JPEG/GIF frame decoding under resource limits; missing required decoder stays unverified.
+- Added 31 P1 regression tests (75 total); legacy contracts remain supported and explicitly report series_enabled=false.
+- Limitations: no independent vision provider, authenticated reviewer, automatic generation or verified Chat/Work deployment.
+
 ## 2.0.0-alpha.1 — 2026-12-03
 
 - Added pre-generation contract locks, independent review packets, per-artifact and source hash binding, and review provenance requirements.

@@ -1,0 +1,38 @@
+{
+  "reviews": [
+    {
+      "id": "01",
+      "check": "source_order",
+      "observed_path": "01.png",
+      "observed_sha256": "COPY_FROM_PACKET",
+      "source_sha256": "COPY_FROM_ITEM_PACKET",
+      "contract_sha256": "COPY_FROM_PACKET",
+      "series_sha256": "COPY_FROM_PACKET",
+      "reviewer_id": "ACTUAL_INDEPENDENT_REVIEWER",
+      "review_session": "ACTUAL_SEPARATE_SESSION",
+      "method": "opened_actual_artifact",
+      "status": "unverified",
+      "evidence": "Template; inspect actual item and series."
+    }
+  ],
+  "series_reviews": [
+    {
+      "check": "source_order",
+      "contract_sha256": "COPY_FROM_SERIES_PACKET",
+      "source_sha256": "COPY_FROM_SERIES_PACKET",
+      "series_sha256": "COPY_FROM_SERIES_PACKET",
+      "observed_ids": [
+        "01",
+        "02",
+        "03"
+      ],
+      "reviewer_id": "ACTUAL_INDEPENDENT_REVIEWER",
+      "review_session": "ACTUAL_SEPARATE_SESSION",
+      "method": "opened_actual_series",
+      "status": "unverified",
+      "evidence": "Template; inspect whole series.",
+      "affected_ids": []
+    }
+  ],
+  "note": "Template only. Include every required item and series check, and exact actual delivery IDs."
+}

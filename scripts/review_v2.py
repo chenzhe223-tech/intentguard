@@ -109,6 +109,8 @@ def checks_for(contract, item):
         checks.update(("source_order", "source_fidelity"))
     if item.get("required_text"):
         checks.add("text_accuracy")
+    if si.is_front_matter(contract, item):
+        checks.add("front_matter_fidelity")
     return sorted(checks)
 
 def actual_path(root, relative):
@@ -209,7 +211,7 @@ def prepare(contract, lock, manifest, root):
             "producer_id": record.get("producer_id"), "producer_session": record.get("producer_session"),
             **({"series_sha256": snapshot["series_sha256"]} if snapshot else {}),
         })
-    return {"schema": 2, "task_id": contract["task_id"], "packets": packets,
+    return {"schema": 2, "task_id": contract["task_id"], "packets": packets, "series_enabled": bool(snapshot),
             **({"series_packet": si.series_packet(contract, lock, snapshot)} if snapshot else {}),
             "instruction": "Open each actual artifact. Review against this packet; compare cross-item checks across the series. Record specific observations or unverified. Do not reuse the generator's assertions."}
 
@@ -324,7 +326,8 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
                         and nonblank(r.get("reviewer_id")) and nonblank(r.get("review_session"))
                         and r["reviewer_id"] != observed["producer_id"] and r["review_session"] != observed["producer_session"]
                         and nonblank(r.get("evidence"))
-                        and (not snapshot or check not in si.CROSS_CHECKS or r.get("series_sha256") == snapshot["series_sha256"]))
+                        and (not snapshot or check not in si.CROSS_CHECKS or (
+                            r.get("series_sha256") == snapshot["series_sha256"] and si.independent_reviewer(r, snapshot))))
                     if not valid or r.get("status") not in ("pass", "fail"):
                         fs.append(issue("REVIEW_UNVERIFIED", "unverified", "review_actual_artifact", check))
                     elif r["status"] == "fail":
@@ -356,15 +359,18 @@ def review(contract, lock, manifest, reviews, root, max_attempts=3):
     status = result_status(findings + global_findings)
     retain_for_review = [{"id": r["id"], "path": r["path"], "sha256": r["sha256"]} for r in rows
         if r["sha256"] and r["findings"] and all(f["action"] in ("review_actual_artifact", "reconcile_manifest") for f in r["findings"])]
-    return {"schema": 2, "status": status, "task_id": contract["task_id"],
+    series_targets = si.reinspection_targets(contract, global_findings) if snapshot else []
+    return {"schema": 2, "status": status, "task_id": contract["task_id"], "series_enabled": bool(snapshot),
             "contract_sha256": lock["contract_sha256"], "items": rows, "global_findings": global_findings,
             **({"series": si.series_packet(contract, lock, snapshot)} if snapshot else {}),
             "repair_plan": {"preserve": preserve, "retain_for_review": retain_for_review, "repair": repair,
                 "global_actions": sorted({f["action"] for f in global_findings}),
+                "series_review_targets": series_targets,
                 "rerun_full_acceptance": bool(findings or global_findings)},
             "limitations": ["Reviewer identities and observations are supplied attestations, not independently authenticated.",
                 "PNG checks cover bounded scanline integrity; P1 series can additionally use optional Pillow full decoding. Without a required decoder, results remain unverified.",
                 "A PASS means deterministic checks and bound review attestations passed, not independently proven semantic correctness.",
+                "Without a series policy, only the legacy per-file gate is evaluated; series_enabled is false.",
                 "Repair plan does not mutate or regenerate artifacts. The calling agent must execute allowed actions and re-review."]}
 
 def read_json(path):
