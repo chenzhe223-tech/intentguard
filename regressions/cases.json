@@ -113,6 +113,34 @@
       "gate": "Independent series review and reinspection targets",
       "expected": "FAIL; inspect identified item without blind regeneration",
       "test": "test_series_failure_advisory_target_no_blind_regeneration"
+    },
+    {
+      "id": "IG-017",
+      "scenario": "Reviewer sees a different or stale image bundle",
+      "gate": "Actual file hash and current request binding",
+      "expected": "Reject stale or tampered review",
+      "test": "test_stale_source_artifact"
+    },
+    {
+      "id": "IG-018",
+      "scenario": "Third image fails in a nine-image batch",
+      "gate": "Authorized staged local repair and non-target inventory",
+      "expected": "Only 03 changes; 8 hashes preserved; awaiting review",
+      "test": "test_real_repair_only_one_of_nine"
+    },
+    {
+      "id": "IG-019",
+      "scenario": "Process interrupted after replacing target but before updating manifest",
+      "gate": "Checkpoint and before/after hashes",
+      "expected": "Resume without second attempt",
+      "test": "test_resume_after_target_installed"
+    },
+    {
+      "id": "IG-020",
+      "scenario": "Synthetic Chat/Work fixtures presented as live test results",
+      "gate": "Platform evidence origin",
+      "expected": "FIXTURE_ONLY, never installation success",
+      "test": "test_two_fixture_modes_not_live"
     }
   ]
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-alpha.3 — 2026-12-03
+
+- P2 offline, hash-bound actual-artifact reviewer exchange and narrow real pixel triage benchmark.
+- P3 explicit local candidate staging, atomic targeted replacement, backup and resumable checkpoint; independent re-review required.
+- P4 portable package builder and separate Chat/Work live evidence intake harness; fixture results are not live acceptance.
+- Integrated new workflows into the skill. Remaining: independent semantic evaluation, autonomous generation adapter and actual Chat/Work activation verification.
+
 ## 2.0.0-alpha.2 — 2026-12-03
 
 - P1: exact source coverage with explicit authorized exclusions and cover/closing roles.

@@ -1,0 +1,11 @@
+{
+  "mode": "chat",
+  "origin": "fixture",
+  "run_id": "REPLACE_WITH_ACTUAL_RUN_ID",
+  "operator_id": "REPLACE_WITH_ACTUAL_OPERATOR_ID",
+  "activation": "none",
+  "activation_evidence": "Record actual activation; do not claim native installation without evidence.",
+  "trace_path": "trace.txt",
+  "trace_sha256": "REPLACE_WITH_ACTUAL_SHA256",
+  "note": "Template only. Set origin live only for a real platform session; keep evidence private."
+}
